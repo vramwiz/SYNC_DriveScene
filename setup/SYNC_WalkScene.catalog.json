@@ -1,0 +1,75 @@
+[
+    {
+        "id":  "VRAMWIZ.SYNC_WalkScene",
+        "name":  "歩行演出",
+        "type":  "フィルタプラグイン",
+        "summary":  "立ち絵の背後に、歩道・山道・トンネルなどが流れる背景を追加",
+        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_WalkScene/refs/heads/main/README.md",
+        "author":  "VRAMの魔術師",
+        "repoURL":  "https://github.com/vramwiz/SYNC_WalkScene/",
+        "licenses":  [
+                         {
+                             "type":  "GPL-3.0",
+                             "isCustom":  false,
+                             "copyrights":  [
+                                                {
+                                                    "years":  "2026",
+                                                    "holder":  "VRAMの魔術師"
+                                                }
+                                            ],
+                             "licenseBody":  null
+                         }
+                     ],
+        "tags":  [
+                     "背景",
+                     "歩行"
+                 ],
+        "dependencies":  [
+
+                         ],
+        "images":  [
+
+                   ],
+        "installer":  {
+                          "source":  {
+                                         "direct":  null,
+                                         "github":  {
+                                                        "owner":  "vramwiz",
+                                                        "repo":  "SYNC_WalkScene",
+                                                        "pattern":  "^SYNC_WalkScene\\.zip$"
+                                                    }
+                                     },
+                          "install":  [
+                                          {
+                                              "action":  "download"
+                                          },
+                                          {
+                                              "action":  "extract"
+                                          },
+                                          {
+                                              "action":  "copy",
+                                              "from":  "{tmp}/SYNC_WalkScene",
+                                              "to":  "{pluginsDir}/SYNC_WalkScene"
+                                          }
+                                      ],
+                          "uninstall":  [
+                                            {
+                                                "action":  "delete",
+                                                "path":  "{pluginsDir}/SYNC_WalkScene"
+                                            }
+                                        ]
+                      },
+        "version":  [
+                        {
+                            "version":  "v1.0.0",
+                            "release_date":  "2026-12-01",
+                            "file":  [
+                                         {
+                                             "path":  "{pluginsDir}/SYNC_WalkScene/SYNC_WalkScene.auf2",
+                                             "XXH3_128":  "45116ebbe72aadd54c0f069a2bd62817"
+                                         }
+                                     ]
+                        }
+                    ]
+    }
+]
