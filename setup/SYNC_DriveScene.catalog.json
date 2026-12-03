@@ -1,12 +1,12 @@
 [
     {
-        "id":  "VRAMWIZ.SYNC_WalkScene",
-        "name":  "歩行演出",
+        "id":  "VRAMWIZ.SYNC_DriveScene",
+        "name":  "走行演出",
         "type":  "フィルタプラグイン",
-        "summary":  "立ち絵の背後に、歩道・山道・トンネルなどが流れる背景を追加",
-        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_WalkScene/refs/heads/main/README.md",
+        "summary":  "車や自転車、バイクの立ち絵に、カーブや坂、対向車が流れる走行背景を追加",
+        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_DriveScene/refs/heads/main/README.md",
         "author":  "VRAMの魔術師",
-        "repoURL":  "https://github.com/vramwiz/SYNC_WalkScene/",
+        "repoURL":  "https://github.com/vramwiz/SYNC_DriveScene/",
         "licenses":  [
                          {
                              "type":  "GPL-3.0",
@@ -22,7 +22,7 @@
                      ],
         "tags":  [
                      "背景",
-                     "歩行"
+                     "走行"
                  ],
         "dependencies":  [
 
@@ -35,8 +35,8 @@
                                          "direct":  null,
                                          "github":  {
                                                         "owner":  "vramwiz",
-                                                        "repo":  "SYNC_WalkScene",
-                                                        "pattern":  "^SYNC_WalkScene\\.zip$"
+                                                        "repo":  "SYNC_DriveScene",
+                                                        "pattern":  "^SYNC_DriveScene\\.zip$"
                                                     }
                                      },
                           "install":  [
@@ -48,25 +48,25 @@
                                           },
                                           {
                                               "action":  "copy",
-                                              "from":  "{tmp}/SYNC_WalkScene",
-                                              "to":  "{pluginsDir}/SYNC_WalkScene"
+                                              "from":  "{tmp}/SYNC_DriveScene",
+                                              "to":  "{pluginsDir}/SYNC_DriveScene"
                                           }
                                       ],
                           "uninstall":  [
                                             {
                                                 "action":  "delete",
-                                                "path":  "{pluginsDir}/SYNC_WalkScene"
+                                                "path":  "{pluginsDir}/SYNC_DriveScene"
                                             }
                                         ]
                       },
         "version":  [
                         {
                             "version":  "v1.0.0",
-                            "release_date":  "2026-12-01",
+                            "release_date":  "2026-12-03",
                             "file":  [
                                          {
-                                             "path":  "{pluginsDir}/SYNC_WalkScene/SYNC_WalkScene.auf2",
-                                             "XXH3_128":  "45116ebbe72aadd54c0f069a2bd62817"
+                                             "path":  "{pluginsDir}/SYNC_DriveScene/SYNC_DriveScene.auf2",
+                                             "XXH3_128":  "55dc1dcce9c281f6938680b18a6207cc"
                                          }
                                      ]
                         }

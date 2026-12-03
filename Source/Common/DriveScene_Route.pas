@@ -32,10 +32,12 @@ type
     procedure Initialize(Seed: Integer; Station, ShapeScale: Double);
     // カメラの接線を差し引いた、前方 Z メートルでの横・縦の変位。
     procedure OffsetAt(Z: Double; out X, Y: Double);
+    // 視点位置での水平方向の曲率。正の値は画面右へのカーブを表す。
     function Curvature: Double;
     property Enabled: Boolean read FEnabled;
   end;
 
+// シード・区間番号・用途別の番号から、0 以上 1 未満の値を返す。
 function RouteNoise(Seed, Row, Channel: Integer): Double; inline;
 
 implementation

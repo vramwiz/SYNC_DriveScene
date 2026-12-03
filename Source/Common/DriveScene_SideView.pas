@@ -177,7 +177,7 @@ procedure DrawSideInterior(const View: TDriveView; const Settings: TDriveSetting
 var
   Strip: TDriveStrip;
   Wall, Ceiling, Floor, Trim, Surface, Frame, Panel, Light, LowerWall: TPIXEL_RGBA;
-  Depth, Top, WallY, X, WindowX, Variety: Double;
+  Depth, Top, WallY, X, WindowX, PanelX, Variety: Double;
   Y, Index, Mullion: Integer;
   Tunnel: Boolean;
 begin
@@ -223,9 +223,12 @@ begin
     Variety := SceneNoise(View.Seed, Index, 473);
     if Tunnel then
     begin
-      View.Front(X + 2.06, X + 2.90, 0.56, 1.51, Depth, Shade(Wall, 0.69));
-      View.Front(X + 2.13, X + 2.83, 0.64, 1.43, Depth, Shade(Wall, 0.93));
-      View.Front(X + 2.63, X + 2.73, 1.24, 1.32, Depth, Color($64C6CF));
+      PanelX := X + 2.06;
+      View.Front(PanelX, PanelX + 0.56, TUNNEL_PANEL_BOTTOM, TUNNEL_PANEL_TOP, Depth,
+        Shade(Wall, 0.78));
+      View.Front(PanelX + 0.035, PanelX + 0.525, TUNNEL_PANEL_BOTTOM + 0.035,
+        TUNNEL_PANEL_TOP - 0.035, Depth, Shade(Wall, 0.96));
+      View.Front(PanelX + 0.37, PanelX + 0.43, 1.45, 1.51, Depth, Color(TUNNEL_PANEL_INDICATOR));
     end
     else if Variety < 0.38 then
     begin

@@ -5,7 +5,7 @@
 - 作業フォルダーは `D:\DelphiProg\MyApp\SYNC_DriveScene`。Delphi プロジェクト名は `SYNC_DriveScene`、プラグインの登録名は「走行演出」、グループは「SYNC」。
 - SYNC_WalkScene の `note.md` から、ビルド、単体の DLL 登録、コメント・文字コード、本番 AUF2 の検査方針を引き継いだ。本番は `SYNC_DriveScene.dproj` / `SYNC_DriveScene.auf2` の 1 つ。
 - 初期配置は「一本道」「手前」「左側通行」「走行速度 40 km/h」「背景あり」。走行速度の範囲は 0～250 km/h。初期視点は自車線の中央、高さ 1.55 m。
-- `setup` は歩行演出のフォルダーのコピー。ZIP 作成バッチ、カタログ、ZIP はいずれも SYNC_WalkScene 用。
+- `setup` に SYNC_DriveScene の配布 ZIP 作成バッチとカタログを置く。使い方は `setup/README.md` を参照。
 
 ## ビルド
 
@@ -61,3 +61,13 @@ cmd /c 'call "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat" && 
 
 - 天井を暗くし、青みのあるグレーの路面と淡いコンクリートの腰壁を組み合わせた。前後移動では天井の両側に青白い灯具と暖色の灯具を配置し、天井面に淡い光を描く。横移動にも同じ壁材と灯色を使用する。
 - Debug / Release とも警告・エラー 0。40 枚の検査画像が両構成で一致した。前版との差分は車用トンネルを使う 9 枚。検査済みの Release を標準出力先に配置した。検査画像は `Win64/Verification/VehicleTunnel/Release/Images` にある。
+
+### 車用トンネルの壁面パネル（2026-12-03）
+
+- パネルを腰壁より上に置き、枠、蓋、表示灯を壁と同じ面に描く。枠と蓋は壁色に近い明度にした。
+- Debug / Release の描画検査を通過し、40 枚が一致した。検査済みの Release を標準出力先に配置した。検査画像は `Win64/Verification/InsetTunnelPanel/Release/Images` にある。
+
+### v1.0.0（2026-12-03）
+
+- `setup/make_release_zip.bat` で走行演出の ZIP とカタログを作る。配布 ZIP には AUF2、README、描画見本、ライセンス全文、著作権と共通基盤の由来を同梱する。
+- README の描画見本は一本道、住宅街、商店街、車用トンネルの 4 景観を使用する。

@@ -3,11 +3,11 @@
     [string]$XxhsumPath
 )
 
-# SYNC_WeatherFX の配布処理を継承。WalkScene の AUF2 を梱包し、カタログへ実物のハッシュを記録する。
-# ビルド・ホスト起動・ネットワークへの公開は行わない。
+# SYNC_WeatherFX の配布処理を継承。DriveScene の AUF2 を梱包し、カタログへ実物のハッシュを記録する。
+# 検査済みの AUF2 と公開用の説明・ライセンスを製品専用フォルダーに梱包する。
 # Copyright (c) 2026 VRAMの魔術師 / SPDX-License-Identifier: GPL-3.0-only
 $ErrorActionPreference = 'Stop'
-$packageName = 'SYNC_WalkScene'
+$packageName = 'SYNC_DriveScene'
 $projectDir = Split-Path -Parent $PSScriptRoot
 if (-not $ReleaseDirectory) { $ReleaseDirectory = Join-Path $env:ProgramData "aviutl2\Plugin\$packageName" }
 $pluginName = "$packageName.auf2"
@@ -35,7 +35,7 @@ $tempCatalog = "$tempBase-catalog.tmp"
 $catalogBackup = "$tempBase-previous-catalog.tmp"
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$lock = [Threading.Mutex]::new($false, 'Local\VRAMWIZ.SYNC_WalkScene.ReleaseZip')
+$lock = [Threading.Mutex]::new($false, 'Local\VRAMWIZ.SYNC_DriveScene.ReleaseZip')
 $ownsLock = $false
 try {
     try { $ownsLock = $lock.WaitOne(0) }
@@ -62,7 +62,7 @@ try {
     }
     if (@($entry.version).Count -eq 0) { throw 'The catalog must contain a release version.' }
     if ($entry.version[0].version -cne 'v1.0.0') {
-        throw 'The first public WalkScene version must be v1.0.0.'
+        throw 'The first public DriveScene version must be v1.0.0.'
     }
     $version = $catalog[0].version[-1]
     $releaseDate = [datetime]::MinValue

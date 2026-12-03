@@ -2,7 +2,7 @@
 
 // Copyright (c) 2026 VRAMの魔術師
 // SPDX-License-Identifier: GPL-3.0-only
-// 固定消失点への投影、視点手前のクリッピング、距離による霞と配置用ハッシュ。
+// 道路座標の投影、近接面でのクリッピング、距離による霞と配置用ハッシュ。
 
 interface
 
@@ -25,8 +25,9 @@ type
     CenterX, Horizon, Focal, EyeX, EyeY, RoadHalf, SidewalkWidth, Distance, Advance: Double;
     Seed: Integer;
     FogColor: TPIXEL_RGBA;
-    // 横位置は描画倍率に比例して反映し、奥の収束点を固定する。
+    // 道路の横変位を適用済みの X と投影倍率から、画素座標を返す。
     function ScreenX(X, Scale: Double): Double; inline;
+    // 道路の曲がりを含む、視点からの横距離。沿道物の可視判定に使う。
     function Lateral(X, Z: Double): Double;
     // 近接面より奥の道路座標を画素座標へ変換する。
     function Project(X, Y, Z: Double): TDrivePoint;
@@ -36,6 +37,7 @@ type
     procedure Face(const Corners: array of TWorldPoint; const Ink: TPIXEL_RGBA);
     // ワールド座標の矩形を現在のラスタへ描く。Y は地面からの高さ。
     procedure Ground(X0, X1, Z0, Z1: Double; const Ink: TPIXEL_RGBA; Y: Double = 0);
+    // 一定奥行きの面と、道路に沿って延びる壁面をラスターに重ねる。
     procedure Front(X0, X1, Y0, Y1, Z: Double; const Ink: TPIXEL_RGBA);
     procedure Side(X, Y0, Y1, Z0, Z1: Double; const Ink: TPIXEL_RGBA);
   end;
@@ -50,6 +52,7 @@ type
 // 指定奥行きの等間隔配置について、はみ出す形状を含む可視区間を返す。
 function VisibleStrip(const View: TDriveView; Travel, Z, Step: Double): TDriveStrip;
 function World(X, Y, Z: Double): TWorldPoint;
+// 入力を 0～1 に制限し、両端で変化率がゼロになる補間係数を返す。
 function Smooth01(Value: Double): Double;
 // 正の周期に対し、負の座標も 0 以上・周期未満の位置へ戻す。
 function WrapPosition(Position, Period: Double): Double;

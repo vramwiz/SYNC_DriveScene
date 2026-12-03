@@ -18,6 +18,9 @@ const
   SCHOOL_GLASS = $DAE9ED;
   SCHOOL_FRAME = $9B9DA3;
   SCHOOL_DOOR = $EBE3CD;
+  TUNNEL_PANEL_BOTTOM = 1.01;
+  TUNNEL_PANEL_TOP = 1.69;
+  TUNNEL_PANEL_INDICATOR = $64C6CF;
   DRIVE_PALETTES: array[TDrivePreset] of TDrivePalette = (
     (Sky:$79BCF0; Horizon:$D8EAF5; Land:$7D8B50; Shoulder:$C5C0B6; Road:$777572;
       Accent:$F1F0E8; Structure:$5D7548; Trim:$D9DBD6; HalfWidth:3.10; SidewalkWidth:1.80),
@@ -40,6 +43,7 @@ const
     (Sky:$A1B6C8; Horizon:$D7DFDA; Land:$819B65; Shoulder:$A3A47F; Road:$C1BBA5;
       Accent:$E3DAC5; Structure:$607E50; Trim:$848B65; HalfWidth:1.28; SidewalkWidth:0));
 
+// 学校の廊下と両種のトンネルを屋内景観として判定する。
 function IsInterior(Preset: TDrivePreset): Boolean;
 // 車用トンネルの灯具の発光色。Row は照明列の位相。
 function TunnelLampColor(Index, Row: Integer): Cardinal;
@@ -53,6 +57,7 @@ procedure DrawLandscapeCell(const View: TDriveView; const Settings: TDriveSettin
 // 同じ景観の形状を正面構図と横向き構図で使う。X と Z は投影前の座標。
 procedure DrawTree(const View: TDriveView; X, Z, Height, Width, Variety: Double;
   const Palette: TDrivePalette; UseRoadColors: Boolean = False);
+// 住宅・店舗・ビルの面と窓を描く。Variant は 0 以上 1 未満の配置用の値。
 procedure DrawBuilding(const View: TDriveView; Preset: TDrivePreset; const Palette: TDrivePalette;
   X, Z, Variant: Double);
 
@@ -581,12 +586,14 @@ begin
     if HasPanel and Tunnel then
     begin
       PanelStart := Z + 0.74 + SceneNoise(View.Seed, Index, 219 + Side) * 1.7;
-      Feature := View.DistantInk(Shade(Color(Palette.Structure), 0.73), PanelStart);
-      View.Side(Wall - Side * 0.014, 0.53, 1.45, PanelStart, PanelStart + 0.52, Feature);
-      View.Side(Wall - Side * 0.017, 0.65, 1.35, PanelStart + 0.055, PanelStart + 0.47,
-        Shade(Feature, 1.18));
-      View.Side(Wall - Side * 0.020, 1.14, 1.22, PanelStart + 0.35, PanelStart + 0.41,
-        View.DistantInk(Color($64C6CF), PanelStart));
+      PanelEnd := PanelStart + 0.56;
+      // 腰壁の上に収め、枠・蓋・表示灯を上部の壁と同じ面に描く。
+      View.Side(Wall, TUNNEL_PANEL_BOTTOM, TUNNEL_PANEL_TOP, PanelStart, PanelEnd,
+        Shade(WallInk, 0.78));
+      View.Side(Wall, TUNNEL_PANEL_BOTTOM + 0.035, TUNNEL_PANEL_TOP - 0.035,
+        PanelStart + 0.035, PanelEnd - 0.035, Shade(WallInk, 0.96));
+      View.Side(Wall, 1.45, 1.51, PanelEnd - 0.19, PanelEnd - 0.13,
+        View.DistantInk(Color(TUNNEL_PANEL_INDICATOR), PanelStart));
     end
     else if HasPanel then
     begin

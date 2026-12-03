@@ -8,8 +8,10 @@ interface
 
 uses DriveScene_Geometry, DriveScene_Settings, DriveScene_Landscape;
 
+// Z0 から 1 区間分の路面と路肩を、可視距離で切って描く。呼出側は遠い区間から処理する。
 procedure DrawDriveSurface(const View: TDriveView; const Settings: TDriveSettings;
   const Palette: TDrivePalette; Z0: Double);
+// 同じ道路座標を用い、路面の描画後に中央線と外側線を重ねる。
 procedure DrawLaneMarks(const View: TDriveView; Preset: TDrivePreset;
   const Palette: TDrivePalette; Z0: Double);
 

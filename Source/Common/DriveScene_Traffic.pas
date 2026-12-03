@@ -23,8 +23,10 @@ type
 // 遠い車から順に格納する。CameraDirection は奥への移動で -1。
 function CollectTraffic(const View: TDriveView; Amount, CameraDirection: Integer;
   Time: Double): TDriveTraffic;
+// 対向車線の中心 LaneX に 1 台を描く。Rear では後面と尾灯を見せる。
 procedure DrawVehicle(const View: TDriveView; const Car: TDriveVehicle; LaneX: Double;
   Rear: Boolean);
+// 区間とシードから道路設備を選び、信号の表示はローカル時刻に合わせる。
 procedure DrawRoadFixture(const View: TDriveView; Preset: TDrivePreset; Index, LaneSide: Integer;
   Z0, Time: Double);
 

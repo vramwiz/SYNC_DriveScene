@@ -12,6 +12,7 @@ type
   TDriveRenderer = class
   private
     FFrame, FBefore, FAfter: TDriveRaster;
+    // 1 回の露光を Raster に描き、カメラ位置での水平曲率を返す。
     function DrawFrame(Raster: TDriveRaster; Width, Height: Integer; Time: Double;
       const Settings: TDriveSettings): Double;
   public
@@ -68,7 +69,7 @@ begin
   WidthScale := Settings.Width * 0.01;
   View.RoadHalf := Palette.HalfWidth * WidthScale;
   View.SidewalkWidth := Palette.SidewalkWidth * (0.7 + 0.3 * WidthScale);
-  // 道路系は左右の歩道中央まで寄せる。小道や屋内は通路内で視点をずらす。
+  // 横構図と通路の視点を配置する。道路の前後構図は下で自車線を基準にする。
   if View.SidewalkWidth > 0 then
     OffsetSpan := View.RoadHalf + View.SidewalkWidth * 0.5
   else
@@ -108,6 +109,7 @@ begin
   begin
     // 幅の下限でも乗用車が対面通行できるように、道路だけ実幅を広げる。
     View.RoadHalf := 2.26 + (Max(2.90, Palette.HalfWidth) - 2.26) * (Settings.Width - 45) / 55;
+    // 奥への移動は後方の景色を見る構図になり、画面上の左右の車線が入れ替わる。
     View.EyeX := View.RoadHalf * (LaneSide * Direction * 0.5 - Settings.Foreground * 0.003);
     OpposingLane := -LaneSide * Direction * View.RoadHalf * 0.5;
     ShapeScale := 1;
