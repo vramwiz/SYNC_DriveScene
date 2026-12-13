@@ -26,9 +26,9 @@ function CollectTraffic(const View: TDriveView; Amount, CameraDirection: Integer
 // 対向車線の中心 LaneX に 1 台を描く。Rear では後面と尾灯を見せる。
 procedure DrawVehicle(const View: TDriveView; const Car: TDriveVehicle; LaneX: Double;
   Rear: Boolean);
-// 区間とシードから道路設備を選び、信号の表示はローカル時刻に合わせる。
+// 区間とシードから道路設備を選び、信号は青を点灯する。
 procedure DrawRoadFixture(const View: TDriveView; Preset: TDrivePreset; Index, LaneSide: Integer;
-  Z0, Time: Double);
+  Z0: Double);
 
 implementation
 
@@ -94,8 +94,8 @@ begin
   Dark := Shade(Body, 0.72);
   Glass := View.DistantInk(Color($566C81), Z);
   Tire := View.DistantInk(Color($272B34), Z);
-  if Rear then Lamp := View.DistantInk(Color($FF7D74), Z)
-  else Lamp := View.DistantInk(Color($FFEAB9), Z);
+  if Rear then Lamp := View.DistantLight(Color($FF7D74), Z)
+  else Lamp := View.DistantLight(Color($FFEAB9), Z);
   ShadeInk := Tire;
   ShadeInk.A := ShadeInk.A div 3;
   View.Ground(LaneX - W * 0.56, LaneX + W * 0.56, Z - 0.12, EndZ + 0.15, ShadeInk);
@@ -131,10 +131,10 @@ begin
       H * 0.35, H * 0.47, Z, Lamp);
 end;
 
-procedure DrawSignal(const View: TDriveView; X, Z: Double; Side, Active: Integer);
+procedure DrawSignal(const View: TDriveView; X, Z: Double; Side: Integer);
 const
-  OFF_COLORS: array[0..2] of Cardinal = ($904C46, $94763A, $426C5F);
-  ON_COLORS: array[0..2] of Cardinal = ($F75D4B, $F5BA56, $56DEAA);
+  GREEN_LAMP = 2;
+  LENS_COLORS: array[0..GREEN_LAMP] of Cardinal = ($904C46, $94763A, $56DEAA);
 var
   Head, BarEnd, LampX, Angle: Double;
   Metal, Housing, Ink: TPIXEL_RGBA;
@@ -148,11 +148,12 @@ begin
   View.Front(X - 0.075, X + 0.075, 0, 5.02, Z, Metal);
   View.Front(Min(X, BarEnd), Max(X, BarEnd), 4.86, 4.99, Z, Metal);
   View.Front(Head - 0.74, Head + 0.74, 4.62, 5.12, Z, Housing);
-  for Lamp := 0 to 2 do
+  for Lamp := Low(LENS_COLORS) to High(LENS_COLORS) do
   begin
     LampX := Head + (Lamp - 1) * 0.46 * Side;
-    if Lamp = Active then Ink := View.DistantInk(Color(ON_COLORS[Lamp]), Z)
-    else Ink := View.DistantInk(Color(OFF_COLORS[Lamp]), Z);
+    Ink := Color(LENS_COLORS[Lamp]);
+    if Lamp = GREEN_LAMP then Ink := View.DistantLight(Ink, Z)
+    else Ink := View.DistantInk(Ink, Z);
     for I := Low(Ring) to High(Ring) do
     begin
       Angle := I * (Pi / 4);
@@ -163,10 +164,10 @@ begin
 end;
 
 procedure DrawRoadFixture(const View: TDriveView; Preset: TDrivePreset; Index, LaneSide: Integer;
-  Z0, Time: Double);
+  Z0: Double);
 var
-  Block, Side, Active: Integer;
-  Presence, Choice, Z, X, Arm, Cycle: Double;
+  Block, Side: Integer;
+  Presence, Choice, Z, X, Arm: Double;
   Urban: Boolean;
   Metal: TPIXEL_RGBA;
 begin
@@ -184,13 +185,7 @@ begin
   X := Side * (View.RoadHalf + 0.38 + View.SidewalkWidth * 0.32);
   Metal := View.DistantInk(Color($778085), Z);
   if (Urban and (Choice < 0.60)) or ((Preset = wpRoad) and (Choice < 0.28)) then
-  begin
-    Cycle := WrapPosition(Time + Presence * 34, 34);
-    if Cycle < 15 then Active := 2
-    else if Cycle < 18 then Active := 1
-    else Active := 0;
-    DrawSignal(View, X, Z, Side, Active);
-  end
+    DrawSignal(View, X, Z, Side)
   else if Urban or (Preset = wpRoad) then
   begin
     Arm := X - Side * 1.20;
@@ -198,7 +193,7 @@ begin
     View.Face([World(X, 5.45, Z), World(X, 5.6, Z),
       World(Arm, 5.86, Z), World(Arm, 5.71, Z)], Metal);
     View.Front(Arm - 0.39, Arm + 0.39, 5.58, 5.81, Z,
-      View.DistantInk(Color($B9B7A8), Z));
+      View.DistantLight(Color($B9B7A8), Z));
   end
   else
   begin

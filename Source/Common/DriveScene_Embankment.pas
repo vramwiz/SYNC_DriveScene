@@ -79,14 +79,15 @@ const
   PATH_START = 5.90;
 var
   Strip: TDriveStrip;
-  Water, Grass, Path, Ink: TPIXEL_RGBA;
+  Water, Grass, LitGrass, Path, Ink: TPIXEL_RGBA;
   EndPath, WaterLine, NearPath, FarPath, Z, X, Width, Variant: Double;
   Y, Row, I, Channel: Integer;
 begin
   if Settings.Background then DrawBackdrop(View, wpEmbankment, Palette);
-  Water := Color(WATER_COLOR);
+  Water := View.AmbientInk(Color(WATER_COLOR));
   Grass := Color(Palette.Land);
-  Path := Color(Palette.Road);
+  LitGrass := View.AmbientInk(Grass);
+  Path := View.AmbientInk(Color(Palette.Road));
   EndPath := PATH_START + View.RoadHalf * 1.55;
   WaterLine := View.Horizon + (View.EyeY - WATER_Y) * View.Focal / WATER_DEPTH;
   NearPath := View.Horizon + View.EyeY * View.Focal / PATH_START;
@@ -98,7 +99,7 @@ begin
     if Y + 0.5 >= WaterLine then
       Ink := Shade(Water, 1.03 - 0.15 * (Y / View.Raster.Height))
     else if Y + 0.5 > NearPath then
-      Ink := Shade(Grass, 0.87 + 0.12 * (WaterLine - Y) / Max(1, WaterLine - NearPath))
+      Ink := Shade(LitGrass, 0.87 + 0.12 * (WaterLine - Y) / Max(1, WaterLine - NearPath))
     else if Y + 0.5 >= FarPath then
       Ink := Path
     else

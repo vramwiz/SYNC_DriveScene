@@ -114,7 +114,7 @@ begin
   if not TableRegistered then
   begin
     SetupPluginTable(FILTER_FLAG_VIDEO or FILTER_FLAG_INPUT or FILTER_FLAG_USERDATA,
-      '走行演出', 'SYNC', '走行演出 / SYNC_DriveScene v1.0.0', DriveProcVideo, nil);
+      '走行演出', 'SYNC', '走行演出 / SYNC_DriveScene v1.0.1', DriveProcVideo, nil);
     RegisterDriveSceneParameters;
     GetPluginTable^.Func_Create := DriveCreate;
     GetPluginTable^.Func_Destroy := DriveDestroy;

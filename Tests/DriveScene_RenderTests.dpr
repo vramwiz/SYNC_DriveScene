@@ -27,6 +27,7 @@ var
   Preset, Direction, TrafficSide: PFILTER_ITEM_SELECT;
   Tracks: array[TDriveTrack] of PFILTER_ITEM_TRACK;
   Background: PFILTER_ITEM_CHECK;
+  TimeOfDay: PFILTER_ITEM_TRACK;
   Video: TFILTER_PROC_VIDEO;
   Scene: TSCENE_INFO;
   Obj: TOBJECT_INFO;
@@ -138,6 +139,12 @@ begin
   Check((string(Background^.ItemType) = 'check') and
     (string(Background^.Name) = '背景あり') and (Background^.Value = 1), 'Invalid background control');
   Inc(Item);
+  TimeOfDay := Item^;
+  Check(TimeOfDay <> nil, 'Missing time-of-day control');
+  with TimeOfDay^ do
+    Check((string(ItemType) = 'track') and (string(Name) = '時間帯') and
+      (Value = 12) and (S = 0) and (E = 24) and SameValue(Step, 0.1), 'Invalid time-of-day control');
+  Inc(Item);
   Check(Item^ = nil, 'Unexpected trailing control');
 end;
 
@@ -193,6 +200,120 @@ procedure ResetTracks;
 begin
   for var Track := Low(TDriveTrack) to High(TDriveTrack) do
     Tracks[Track]^.Value := DRIVE_TRACKS[Track].DefaultValue;
+  TimeOfDay^.Value := DRIVE_DEFAULT_TIME_OF_DAY;
+end;
+
+procedure CheckTimeOfDay;
+const
+  FRAME_TIME = 0.6;
+var
+  Noon, Night, Dawn, Dusk: TPixels;
+  Current: TDrivePreset;
+  Movement: TDriveDirection;
+  I, RoadPixel: Integer;
+begin
+  Noon := Draw(FRAME_TIME);
+  TimeOfDay^.Value := 0;
+  Night := Draw(FRAME_TIME);
+  SavePNG(Night, 'time_night');
+  RoadPixel := (Scene.Height - 1) * Scene.Width + Scene.Width div 2;
+  Check((Night[0].R < Noon[0].R) and (Night[RoadPixel].R < Noon[RoadPixel].R),
+    'Midnight must darken both the sky and road');
+  for var Hour in [-1, 24, 25] do
+  begin
+    TimeOfDay^.Value := Hour;
+    Check(Same(Night, Draw(FRAME_TIME)), 'Midnight wrap or invalid hour clamp failed');
+  end;
+  TimeOfDay^.Value := 6;
+  Dawn := Draw(FRAME_TIME);
+  TimeOfDay^.Value := 6.4;
+  Check(not Same(Dawn, Draw(FRAME_TIME)), 'Fractional hours must change the light');
+  TimeOfDay^.Value := 18;
+  Dusk := Draw(FRAME_TIME);
+  Check(not Same(Dawn, Dusk) and not Same(Night, Dusk) and not Same(Noon, Dusk),
+    'Dusk must have its own lighting');
+  SavePNG(Dawn, 'time_dawn');
+  SavePNG(Noon, 'time_noon');
+  SavePNG(Dusk, 'time_dusk');
+  TimeOfDay^.Value := NaN;
+  Check(Same(Noon, Draw(FRAME_TIME)), 'Invalid hour must fall back to noon');
+
+  Background^.Value := 0;
+  for Current := Low(TDrivePreset) to High(TDrivePreset) do
+  begin
+    Preset^.Value := Ord(Current);
+    for Movement := Low(TDriveDirection) to High(TDriveDirection) do
+    begin
+      Direction^.Value := Ord(Movement);
+      TimeOfDay^.Value := 12;
+      Noon := Draw(FRAME_TIME);
+      TimeOfDay^.Value := 0;
+      Night := Draw(FRAME_TIME);
+      if Current in [wpSchool, wpTunnel, wpPedestrianTunnel] then
+        Check(Same(Noon, Night), 'Time of day changed interior lighting')
+      else
+        Check(not Same(Noon, Night), 'Time of day did not change outdoor foreground colors');
+      for I := 0 to High(Noon) do
+        Check(Noon[I].A = Night[I].A, 'Time of day changed transparency');
+    end;
+  end;
+  Background^.Value := 1;
+  Direction^.Value := Ord(wdNear);
+  Preset^.Value := Ord(wpRoad);
+  ResetTracks;
+  Writeln('PASS: time-of-day control, twilight, midnight, indoor lighting and alpha');
+end;
+
+procedure CheckBuildingLights;
+const
+  FRAME_TIME = 0.6;
+  IMAGE_NAMES: array[wpResidential..wpOffice] of string = ('lights_residential',
+    'lights_shopping', 'lights_office');
+var
+  Lit, Unlit: TPixels;
+  Current: TDrivePreset;
+  Movement: TDriveDirection;
+  I: Integer;
+
+  function HasBrightWindow(const Pixels: TPixels): Boolean;
+  begin
+    // 背景を外して、暗い外装と区別できる明るい窓の画素を探す。
+    for var P in Pixels do
+      if (P.A = 255) and (P.R >= 210) and (P.G >= 160) and (P.B >= 96) then Exit(True);
+    Result := False;
+  end;
+
+begin
+  Tracks[wtTraffic]^.Value := 0;
+  for Current := wpResidential to wpOffice do
+  begin
+    Preset^.Value := Ord(Current);
+    Background^.Value := 0;
+    for Movement := Low(TDriveDirection) to High(TDriveDirection) do
+    begin
+      Direction^.Value := Ord(Movement);
+      TimeOfDay^.Value := 17.9;
+      Check(not HasBrightWindow(Draw(FRAME_TIME)), 'Building lights turned on before 18:00');
+      TimeOfDay^.Value := 18;
+      Check(HasBrightWindow(Draw(FRAME_TIME)), 'Building lights did not turn on at 18:00');
+      TimeOfDay^.Value := 23;
+      Lit := Draw(FRAME_TIME);
+      Check(HasBrightWindow(Lit), 'Building lights were not visible at 23:00');
+      TimeOfDay^.Value := 23.1;
+      Unlit := Draw(FRAME_TIME);
+      Check(not HasBrightWindow(Unlit), 'Building lights stayed on past 23:00');
+      for I := 0 to High(Lit) do
+        Check(Lit[I].A = Unlit[I].A, 'Building lights changed transparency');
+    end;
+    Background^.Value := 1;
+    Direction^.Value := Ord(wdRight);
+    TimeOfDay^.Value := 23;
+    SavePNG(Draw(FRAME_TIME), IMAGE_NAMES[Current]);
+  end;
+  Direction^.Value := Ord(wdNear);
+  Preset^.Value := Ord(wpRoad);
+  ResetTracks;
+  Writeln('PASS: residential, shop and office lights from 18:00 through 23:00');
 end;
 
 procedure CheckRoute;
@@ -335,8 +456,16 @@ end;
 
 procedure CheckFixtures;
 var
-  A, B: TPixels;
+  Day, Night: TPixels;
   Found: Boolean;
+
+  function HasGreenSignal(const Pixels: TPixels): Boolean;
+  begin
+    for var P in Pixels do
+      if (P.R = $56) and (P.G = $DE) and (P.B = $AA) and (P.A = 255) then Exit(True);
+    Result := False;
+  end;
+
 begin
   Preset^.Value := Ord(wpOffice);
   Tracks[wtSpeed]^.Value := 0;
@@ -345,19 +474,21 @@ begin
   for var Seed := 0 to 15 do
   begin
     Tracks[wtSeed]^.Value := Seed;
-    A := Draw(0);
-    B := Draw(17);
-    if Same(A, B) then Continue;
-    Check(Same(A, Draw(34)), 'Signal phase did not repeat');
-    SavePNG(A, 'signal');
-    SavePNG(B, 'signal_other_phase');
+    Day := Draw(0);
+    if not HasGreenSignal(Day) then Continue;
+    Check(Same(Day, Draw(17)) and Same(Day, Draw(34)), 'Signal changed along the timeline');
+    TimeOfDay^.Value := 23;
+    Night := Draw(0);
+    Check(HasGreenSignal(Night) and Same(Night, Draw(17)), 'Signal did not stay green at night');
+    SavePNG(Day, 'signal');
+    SavePNG(Night, 'signal_night');
     Found := True;
     Break;
   end;
-  Check(Found, 'No independent traffic signal cycle was visible');
+  Check(Found, 'No green traffic signal was visible');
   Preset^.Value := Ord(wpRoad);
   ResetTracks;
-  Writeln('PASS: seeded traffic signal positions and light cycle');
+  Writeln('PASS: traffic signals stay green by day and at night');
 end;
 
 procedure CheckSettingsAndInputs;
@@ -501,6 +632,8 @@ begin
           CheckSpeedAndTraffic;
           CheckCurveBank;
           CheckFixtures;
+          CheckTimeOfDay;
+          CheckBuildingLights;
           CheckSettingsAndInputs;
           Benchmark;
         finally

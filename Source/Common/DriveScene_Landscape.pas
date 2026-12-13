@@ -45,6 +45,8 @@ const
 
 // 学校の廊下と両種のトンネルを屋内景観として判定する。
 function IsInterior(Preset: TDrivePreset): Boolean;
+// 屋外の空、霞、地物の色と建物の点灯状態を 0～24 時の指定から求める。
+procedure SetOutdoorLight(var View: TDriveView; Hour: Double);
 // 車用トンネルの灯具の発光色。Row は照明列の位相。
 function TunnelLampColor(Index, Row: Integer): Cardinal;
 // 空と固定遠景を描く。背景なしの場合は呼び出さない。
@@ -78,6 +80,29 @@ begin
   Result := Preset in [wpSchool, wpTunnel, wpPedestrianTunnel];
 end;
 
+procedure SetOutdoorLight(var View: TDriveView; Hour: Double);
+const
+  TWILIGHT_SKY: array[Boolean] of Cardinal = ($7D89B4, $635687);
+  TWILIGHT_HORIZON: array[Boolean] of Cardinal = ($F4BC91, $F29C71);
+var
+  HoursFromMidnight, Daylight, Twilight: Double;
+  Evening: Boolean;
+begin
+  View.BuildingLights := (Hour >= 18) and (Hour <= 23);
+  // 0 時と 24 時は同じ夜景。4～8 時と 16～20 時は夜と昼を滑らかにつなぐ。
+  HoursFromMidnight := Min(Hour, DRIVE_HOURS_PER_DAY - Hour);
+  Daylight := Smooth01((HoursFromMidnight - 4) / 4);
+  if Daylight = 1 then Exit;
+  Twilight := 0.85 * Smooth01(1 - Abs(HoursFromMidnight - 6) / 2);
+  Evening := Hour > DRIVE_HOURS_PER_DAY / 2;
+  View.SkyColor := Tint(Tint(Color($101D39), View.SkyColor, Daylight),
+    Color(TWILIGHT_SKY[Evening]), Twilight);
+  View.FogColor := Tint(Tint(Color($283B59), View.FogColor, Daylight),
+    Color(TWILIGHT_HORIZON[Evening]), Twilight);
+  View.AmbientLight := Tint(Tint(Color($3D4F74), Color($FFFFFF), Daylight),
+    Color($B88E84), Twilight);
+end;
+
 function TunnelLampColor(Index, Row: Integer): Cardinal;
 begin
   if ((Index + Row) and 3) = 1 then Result := $FFE0A9
@@ -86,22 +111,20 @@ end;
 
 procedure DrawBackdrop(const View: TDriveView; Preset: TDrivePreset; const Palette: TDrivePalette);
 var
-  Sky, Horizon, Ink: TPIXEL_RGBA;
+  Ink: TPIXEL_RGBA;
   Y, I, Layer, Count: Integer;
   X0, X1, Peak, Baseline, Step, Altitude: Double;
 begin
-  Sky := Color(Palette.Sky);
-  Horizon := Color(Palette.Horizon);
   for Y := 0 to View.Raster.Height - 1 do
   begin
-    Ink := Tint(Sky, Horizon, Smooth01((Y + 0.5) / Max(1, View.Horizon)));
+    Ink := Tint(View.SkyColor, View.FogColor, Smooth01((Y + 0.5) / Max(1, View.Horizon)));
     View.Raster.Span(Y, 0, View.Raster.Width, Ink);
   end;
   if IsInterior(Preset) then Exit;
   Baseline := View.Horizon + View.Raster.Height * 0.047;
   for Layer := 0 to 1 do
   begin
-    Ink := Tint(Horizon, Color(Palette.Structure), 0.30 + Layer * 0.12);
+    Ink := Tint(View.FogColor, View.AmbientInk(Color(Palette.Structure)), 0.30 + Layer * 0.12);
     if Preset in [wpResidential, wpShopping, wpOffice] then Count := 22 + Layer * 9
     else Count := 8 + Layer * 6;
     Step := View.Raster.Width / Count;
@@ -316,8 +339,9 @@ procedure DrawBuilding(const View: TDriveView; Preset: TDrivePreset; const Palet
   X, Z, Variant: Double);
 var
   Wall, ShadeWall, Frame, Glass, Roof, Awning, Shadow, Accent, Fence: TPIXEL_RGBA;
+  LitGlass, WindowInk: TPIXEL_RGBA;
   X0, X1, InnerX, H, BackZ, Pitch, Mid, Step, WX, WY, WZ: Double;
-  Col, Level, Levels, Side, ColorIndex: Integer;
+  Col, Level, Levels, Side, ColorIndex, WindowSeed: Integer;
 begin
   X0 := X - 1.20 - Variant * 0.47;
   X1 := X + 1.20 + Variant * 0.47;
@@ -365,6 +389,15 @@ begin
     ShadeWall := Shade(Wall, 0.84);
   Frame := View.DistantInk(Frame, Z);
   Glass := View.DistantInk(Glass, Z);
+  LitGlass := Glass;
+  if View.BuildingLights then
+  begin
+    if Preset = wpOffice then
+      LitGlass := Tint(Color($DBE8F2), Color($FFE1A6), Variant)
+    else
+      LitGlass := Tint(Color($FFC37B), Color($FFEDBD), Variant);
+    LitGlass := View.DistantLight(LitGlass, Z);
+  end;
   Roof := View.DistantInk(Roof, Z);
   Side := 0;
   InnerX := X0;
@@ -390,25 +423,31 @@ begin
     View.Front(X0 - 0.06, X1 + 0.06, H - 0.13, H + 0.07, Z - 0.014, Roof);
   Levels := Max(1, Floor(H / 1.65));
   Step := H / Levels;
+  // 建物固有の値から点灯する窓を選び、視点が動いても各窓の状態を保つ。
+  WindowSeed := Trunc(Variant * 65536);
   for Level := 0 to Levels - 1 do
   begin
     WY := 0.46 + Level * Step;
     for Col := 0 to 2 do
     begin
       WX := X0 + (X1 - X0) * (0.20 + 0.30 * Col);
+      WindowInk := Glass;
+      if View.BuildingLights and (((Level = 0) and (Col = WindowSeed mod 3)) or
+        (SceneNoise(View.Seed, WindowSeed, 480 + Level * 3 + Col) < 0.58)) then
+        WindowInk := LitGlass;
       View.Front(WX - 0.31, WX + 0.31, WY - 0.065, WY + 0.64, Z - 0.012, Frame);
-      View.Front(WX - 0.25, WX + 0.25, WY, WY + 0.57, Z - 0.015, Glass);
+      View.Front(WX - 0.25, WX + 0.25, WY, WY + 0.57, Z - 0.015, WindowInk);
       View.Front(WX - 0.018, WX + 0.018, WY, WY + 0.57, Z - 0.016, Frame);
       WZ := Z + 0.48 + Col * 0.71;
       if Side <> 0 then
-        View.Side(InnerX - Side * 0.008, WY, WY + 0.52, WZ, WZ + 0.39, Shade(Glass, 0.9));
+        View.Side(InnerX - Side * 0.008, WY, WY + 0.52, WZ, WZ + 0.39, Shade(WindowInk, 0.9));
     end;
   end;
   if Preset = wpShopping then
   begin
     Awning := View.DistantInk(Color(SHOP_AWNINGS[ColorIndex]), Z);
     Accent := View.DistantInk(Color($E4DFD6), Z);
-    View.Front(X0 + 0.22, X1 - 0.22, 0.18, 1.14, Z - 0.018, Glass);
+    View.Front(X0 + 0.22, X1 - 0.22, 0.18, 1.14, Z - 0.018, LitGlass);
     View.Front(X0 + 0.18, X1 - 0.18, 1.40, 1.72, Z - 0.022, Accent);
     View.Front(X0 + 0.34, X1 - 0.34, 1.46, 1.61, Z - 0.024, Awning);
     if Side <> 0 then

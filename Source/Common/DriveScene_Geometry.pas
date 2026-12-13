@@ -24,15 +24,20 @@ type
     Route: TDriveRoute;
     CenterX, Horizon, Focal, EyeX, EyeY, RoadHalf, SidewalkWidth, Distance, Advance: Double;
     Seed: Integer;
-    FogColor: TPIXEL_RGBA;
+    SkyColor, FogColor, AmbientLight: TPIXEL_RGBA;
+    BuildingLights: Boolean;
     // 道路の横変位を適用済みの X と投影倍率から、画素座標を返す。
     function ScreenX(X, Scale: Double): Double; inline;
     // 道路の曲がりを含む、視点からの横距離。沿道物の可視判定に使う。
     function Lateral(X, Z: Double): Double;
     // 近接面より奥の道路座標を画素座標へ変換する。
     function Project(X, Y, Z: Double): TDrivePoint;
-    // 奥行き Z と局所の不透明度を適用して、その距離の前景色を得る。
+    // 環境光で RGB を調整し、アルファは維持する。
+    function AmbientInk(const Ink: TPIXEL_RGBA): TPIXEL_RGBA; inline;
+    // 環境光、奥行き Z による霞、局所の不透明度を適用する。
     function DistantInk(const Ink: TPIXEL_RGBA; Z: Double; Opacity: Double = 1): TPIXEL_RGBA;
+    // 発光面には霞と局所の不透明度だけを適用する。
+    function DistantLight(const Ink: TPIXEL_RGBA; Z: Double; Opacity: Double = 1): TPIXEL_RGBA; inline;
     // 3～8 頂点の凸面を近接面で切り、出力ラスタへ RGBA 合成する。
     procedure Face(const Corners: array of TWorldPoint; const Ink: TPIXEL_RGBA);
     // ワールド座標の矩形を現在のラスタへ描く。Y は地面からの高さ。
@@ -133,7 +138,22 @@ begin
   Result := Point2(ScreenX(X + Bend, Scale), Horizon + (EyeY - Y - Rise) * Scale);
 end;
 
+function TDriveView.AmbientInk(const Ink: TPIXEL_RGBA): TPIXEL_RGBA;
+begin
+  Result := Ink;
+  // 環境光が未設定の昼間と屋内では従来の色を使う。
+  if AmbientLight.A = 0 then Exit;
+  Result.R := (Integer(Ink.R) * AmbientLight.R + 127) div 255;
+  Result.G := (Integer(Ink.G) * AmbientLight.G + 127) div 255;
+  Result.B := (Integer(Ink.B) * AmbientLight.B + 127) div 255;
+end;
+
 function TDriveView.DistantInk(const Ink: TPIXEL_RGBA; Z, Opacity: Double): TPIXEL_RGBA;
+begin
+  Result := DistantLight(AmbientInk(Ink), Z, Opacity);
+end;
+
+function TDriveView.DistantLight(const Ink: TPIXEL_RGBA; Z, Opacity: Double): TPIXEL_RGBA;
 var
   Fade: Double;
 begin

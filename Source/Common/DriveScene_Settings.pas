@@ -27,12 +27,15 @@ type
     TrafficSide: TDriveTrafficSide;
     Speed, Seed, Traffic, Vibration, Width, Density, Distance: Integer;
     Foreground, ForegroundHeight: Integer;
+    TimeOfDay: Double;
     Background: Boolean;
   end;
 
 const
   DRIVE_MAX_DIMENSION = 8192;
   DRIVE_MAX_PIXELS = 16777216;
+  DRIVE_DEFAULT_TIME_OF_DAY = 12;
+  DRIVE_HOURS_PER_DAY = 24;
 
   DRIVE_PRESET_NAMES: array[TDrivePreset] of PWideChar = (
     '一本道', '住宅街', '商店街', 'ビル街', '田舎道', '山道', '学校の廊下',

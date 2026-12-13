@@ -79,7 +79,9 @@ begin
   View.EyeY := DRIVE_DEFAULT_EYE_HEIGHT - Settings.ForegroundHeight * 0.01 * DRIVE_FOREGROUND_HEIGHT_SPAN;
   View.Distance := Settings.Distance;
   View.Seed := Settings.Seed;
+  View.SkyColor := Color(Palette.Sky);
   View.FogColor := Color(Palette.Horizon);
+  if not IsInterior(Settings.Preset) then SetOutdoorLight(View, Settings.TimeOfDay);
   Travel := Time * (Settings.Speed / 3.6);
   if Settings.Direction in [wdRight, wdLeft] then
   begin
@@ -143,7 +145,7 @@ begin
     end;
     if RoadView then
     begin
-      DrawRoadFixture(View, Settings.Preset, Index, LaneSide, Z0, Time);
+      DrawRoadFixture(View, Settings.Preset, Index, LaneSide, Z0);
       while CarIndex < Traffic.Count do
       begin
         if Traffic.Items[CarIndex].Depth < Z0 then Break;

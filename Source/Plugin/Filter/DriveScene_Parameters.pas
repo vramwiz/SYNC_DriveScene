@@ -24,6 +24,7 @@ var
   TrafficOptions: array[0..Ord(High(TDriveTrafficSide)) + 1] of TFILTER_ITEM_SELECT_ITEM;
   Tracks: array[TDriveTrack] of TFILTER_ITEM_TRACK;
   BackgroundItem: TFILTER_ITEM_CHECK;
+  TimeOfDayItem: TFILTER_ITEM_TRACK;
 
 procedure RegisterDriveSceneParameters;
 var
@@ -54,16 +55,18 @@ begin
     AddTrack(Tracks[Track], DRIVE_TRACKS[Track].Name, DRIVE_TRACKS[Track].DefaultValue,
       DRIVE_TRACKS[Track].MinValue, DRIVE_TRACKS[Track].MaxValue, 1);
   AddCheck(BackgroundItem, '背景あり', 1);
+  AddTrack(TimeOfDayItem, '時間帯', DRIVE_DEFAULT_TIME_OF_DAY, 0, DRIVE_HOURS_PER_DAY, 0.1);
+end;
+
+function ReadTrackValue(const Item: TFILTER_ITEM_TRACK; DefaultValue: Double): Double;
+begin
+  if IsNan(Item.Value) or IsInfinite(Item.Value) then Exit(DefaultValue);
+  Result := EnsureRange(Item.Value, Item.S, Item.E);
 end;
 
 function TrackValue(Track: TDriveTrack): Integer;
-var
-  Value: Double;
 begin
-  Value := Tracks[Track].Value;
-  if IsNan(Value) or IsInfinite(Value) then
-    Exit(DRIVE_TRACKS[Track].DefaultValue);
-  Result := Round(EnsureRange(Value, DRIVE_TRACKS[Track].MinValue, DRIVE_TRACKS[Track].MaxValue));
+  Result := Round(ReadTrackValue(Tracks[Track], DRIVE_TRACKS[Track].DefaultValue));
 end;
 
 function ReadDriveSceneSettings: TDriveSettings;
@@ -82,6 +85,7 @@ begin
   Result.Seed := TrackValue(wtSeed);
   Result.Distance := TrackValue(wtDistance);
   Result.Background := BackgroundItem.Value <> 0;
+  Result.TimeOfDay := ReadTrackValue(TimeOfDayItem, DRIVE_DEFAULT_TIME_OF_DAY);
 end;
 
 end.
